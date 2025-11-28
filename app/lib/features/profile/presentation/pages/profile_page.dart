@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/common/colors.dart';
 import '../../../../core/common/user_progress.dart';
+import '../../../../core/common/loading_widgets.dart';
 import '../../../../core/network/progress_service.dart';
 import '../../widgets/achievements_xp.dart';
 
@@ -284,9 +285,12 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildAchievementsSection() {
     // Show loading indicator
     if (_isLoading) {
-      return Container(
-        padding: const EdgeInsets.all(40),
-        child: const Center(child: CircularProgressIndicator()),
+      return Column(
+        children: [
+          SkeletonCard(height: 200),
+          const SizedBox(height: 16),
+          SkeletonCard(height: 150),
+        ],
       );
     }
 
@@ -324,9 +328,10 @@ class _ProfilePageState extends State<ProfilePage> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            ElevatedButton(
+            LoadingButton(
               onPressed: _loadUserProgress,
-              child: const Text('Retry'),
+              text: 'Retry',
+              icon: Icons.refresh,
             ),
           ],
         ),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/common/colors.dart';
 import '../../../../core/common/text_styles.dart';
 import '../../../../core/common/user_progress_stats.dart';
+import '../../../../core/common/loading_widgets.dart';
 import '../../../../core/network/progress_service.dart';
 import '../../../quiz/presentation/pages/audio_quiz_home_page.dart';
 import '../../../authentication/presentation/pages/login_page.dart';
@@ -282,7 +283,7 @@ class _UserProgressDashboardState extends State<UserProgressDashboard>
 
           // Loading/Error states
           if (_isLoading)
-            const Center(child: CircularProgressIndicator())
+            _buildSkeletonLoader()
           else if (_error != null)
             Center(
               child: Column(
@@ -635,27 +636,15 @@ class _UserProgressDashboardState extends State<UserProgressDashboard>
               const SizedBox(height: 12),
               _buildFeatureItem(Icons.trending_up, 'Monitor improvements'),
               const SizedBox(height: 32),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (_) => const LoginPage()),
-                  );
-                },
-                icon: const Icon(Icons.login),
-                label: const Text('Sign In / Create Account'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 16,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 2,
-                ),
-              ),
+            LoadingButton(
+              onPressed: () {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              },
+              text: 'Sign In / Create Account',
+              icon: Icons.login,
+            ),
               const SizedBox(height: 12),
               Text(
                 'Your progress and data are secure and private',
@@ -713,6 +702,31 @@ class _UserProgressDashboardState extends State<UserProgressDashboard>
           style: TextStyle(fontSize: 12, color: Colors.grey[600]),
           textAlign: TextAlign.center,
         ),
+      ],
+    );
+  }
+
+  Widget _buildSkeletonLoader() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Skeleton for pace selector
+        SkeletonCard(height: 60),
+        const SizedBox(height: 20),
+        // Skeleton for progress overview cards
+        Row(
+          children: [
+            Expanded(child: SkeletonCard(height: 120)),
+            const SizedBox(width: 12),
+            Expanded(child: SkeletonCard(height: 120)),
+          ],
+        ),
+        const SizedBox(height: 20),
+        // Skeleton for practice statistics
+        SkeletonCard(height: 200),
+        const SizedBox(height: 20),
+        // Skeleton for calendar
+        SkeletonCard(height: 300),
       ],
     );
   }

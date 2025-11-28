@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/common/colors.dart';
+import '../../../../core/common/loading_widgets.dart';
 import '../../../../core/network/audio_api_service.dart';
 import '../../../../core/network/progress_service.dart';
 import '../../../../core/common/quiz_attempt.dart';
@@ -30,6 +31,7 @@ class _AudioQuizQuestionPageState extends State<AudioQuizQuestionPage> {
   String? _selectedOption;
   String? _playingOption;
   bool _isSubmitting = false;
+  bool _isLoadingAudio = false;
   String? _feedback;
   bool _hasAnswered = false;
   bool _isCorrect = false;
@@ -59,6 +61,8 @@ class _AudioQuizQuestionPageState extends State<AudioQuizQuestionPage> {
   }
 
   Future<void> _playAudio(String optionLetter) async {
+    if (_isLoadingAudio || _hasAnswered) return; // Prevent during loading or after answer
+
     // Stop any currently playing audio
     if (_isPlayingAudio && _playingOption != null) {
       await _audioPlayer.stop();
@@ -67,6 +71,7 @@ class _AudioQuizQuestionPageState extends State<AudioQuizQuestionPage> {
     setState(() {
       _playingOption = optionLetter;
       _isPlayingAudio = true;
+      _isLoadingAudio = true;
     });
 
     try {
@@ -91,6 +96,7 @@ class _AudioQuizQuestionPageState extends State<AudioQuizQuestionPage> {
         setState(() {
           _playingOption = null;
           _isPlayingAudio = false;
+          _isLoadingAudio = false;
         });
       }
     } catch (e) {
@@ -98,13 +104,19 @@ class _AudioQuizQuestionPageState extends State<AudioQuizQuestionPage> {
         setState(() {
           _playingOption = null;
           _isPlayingAudio = false;
+          _isLoadingAudio = false;
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not play audio. Please try again.'),
+          SnackBar(
+            content: Text('Could not play audio: ${e.toString()}'),
             backgroundColor: Colors.orange,
-            duration: Duration(seconds: 2),
+            duration: const Duration(seconds: 3),
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: () => _playAudio(optionLetter),
+            ),
           ),
         );
       }
@@ -293,42 +305,21 @@ class _AudioQuizQuestionPageState extends State<AudioQuizQuestionPage> {
 
             const SizedBox(height: 16),
 
-            SizedBox(
+            LoadingButton(
               height: 54,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _selectedOption == null
-                      ? Colors.grey[400]
-                      : _hasAnswered
-                      ? Colors.blue[400]
-                      : Colors.green[400],
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: _selectedOption == null || _isSubmitting
-                    ? null
-                    : _hasAnswered
-                    ? _goToResults
-                    : _submitAnswer,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        _hasAnswered ? 'View Results' : 'Submit Answer',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-              ),
+              onPressed: _selectedOption == null
+                  ? null
+                  : _hasAnswered
+                  ? _goToResults
+                  : _submitAnswer,
+              text: _hasAnswered ? 'View Results' : 'Submit Answer',
+              isLoading: _isSubmitting,
+              backgroundColor: _selectedOption == null
+                  ? Colors.grey[400]
+                  : _hasAnswered
+                  ? Colors.blue[400]
+                  : Colors.green[400],
+              icon: _hasAnswered ? Icons.arrow_forward : Icons.check,
             ),
           ],
         ),
@@ -495,12 +486,23 @@ class _AudioOptionCard extends StatelessWidget {
               const SizedBox(width: 16),
 
               IconButton(
-                onPressed: onPlay,
-                icon: Icon(
-                  isPlaying ? Icons.stop_circle : Icons.play_circle_filled,
-                  size: 40,
-                  color: isPlaying ? Colors.red : AppColors.primary,
-                ),
+                onPressed: isDisabled ? null : onPlay,
+                icon: isPlaying
+                    ? const SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.red),
+                        ),
+                      )
+                    : Icon(
+                        Icons.play_circle_filled,
+                        size: 40,
+                        color: isDisabled
+                            ? Colors.grey[400]
+                            : AppColors.primary,
+                      ),
               ),
 
               const Expanded(child: SizedBox()),

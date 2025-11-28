@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 import '../../../../core/common/colors.dart';
 import '../../../../core/common/text_styles.dart';
+import '../../../../core/common/loading_widgets.dart';
 // import '../widgets/loading_screens_factory.dart';
 import '../widgets/loading_screens_manager.dart';
 import 'package:app/core/network/supabase_client.dart';
@@ -351,47 +352,14 @@ class _SigninPageState extends State<SigninPage> {
                       SizedBox(height: 4.h),
 
                       // Main Sign In Button
-                      SizedBox(
+                      LoadingButton(
                         width: double.infinity,
                         height: 8.h,
-                        child: ElevatedButton(
-                          onPressed: _loading ? null : _onSignIn,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.success,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(3.w),
-                            ),
-                            elevation: 4,
-                            shadowColor: AppColors.success.withValues(
-                              alpha: 0.3,
-                            ),
-                          ),
-                          child: _loading
-                              ? SizedBox(
-                                  width: 6.w,
-                                  height: 6.w,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
-                              : Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.person_add, size: 18.sp),
-                                    SizedBox(width: 3.w),
-                                    Text(
-                                      'Create New Account',
-                                      style: AppTextStyles.bodyLarge.copyWith(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16.sp,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
+                        onPressed: _onSignIn,
+                        text: 'Create New Account',
+                        icon: Icons.person_add,
+                        isLoading: _loading,
+                        backgroundColor: AppColors.success,
                       ),
 
                       SizedBox(height: 2.h),

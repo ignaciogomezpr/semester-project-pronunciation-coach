@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/common/colors.dart';
+import '../../../../core/common/loading_widgets.dart';
 import '../../../../core/network/audio_api_service.dart';
 import 'audio_quiz_question_page.dart';
 
@@ -14,6 +15,7 @@ class _AudioQuizHomePageState extends State<AudioQuizHomePage> {
   final AudioApiService _apiService = AudioApiService();
   List<Difficulty>? _difficulties;
   bool _isLoading = true;
+  bool _isGeneratingQuiz = false;
   String? _error;
 
   @override
@@ -57,18 +59,49 @@ class _AudioQuizHomePageState extends State<AudioQuizHomePage> {
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadDifficulties,
+            icon: _isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : const Icon(Icons.refresh),
+            onPressed: _isLoading ? null : _loadDifficulties,
+            tooltip: 'Refresh difficulties',
           ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? _buildSkeletonLoader()
           : _error != null
           ? _buildErrorView()
           : _difficulties == null || _difficulties!.isEmpty
-          ? const Center(child: Text('No difficulties available'))
-          : _buildDifficultyList(),
+          ? _buildEmptyState()
+          : LoadingOverlay(
+              isLoading: _isGeneratingQuiz,
+              message: 'Generating quiz...',
+              child: _buildDifficultyList(),
+            ),
+    );
+  }
+
+  Widget _buildSkeletonLoader() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const SizedBox(height: 8),
+        const SkeletonText(width: 200, height: 24),
+        const SizedBox(height: 8),
+        const SkeletonText(width: 300, height: 14),
+        const SizedBox(height: 24),
+        ...List.generate(3, (index) => const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: SkeletonCard(height: 120),
+            )),
+      ],
     );
   }
 
@@ -92,14 +125,47 @@ class _AudioQuizHomePageState extends State<AudioQuizHomePage> {
               style: TextStyle(color: Colors.grey[600]),
             ),
             const SizedBox(height: 16),
-            ElevatedButton.icon(
+            LoadingButton(
               onPressed: _loadDifficulties,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+              text: 'Retry',
+              icon: Icons.refresh,
+              isLoading: _isLoading,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.inbox_outlined, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            Text(
+              'No difficulties available',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[700],
               ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Please check your connection and try again',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 24),
+            LoadingButton(
+              onPressed: _loadDifficulties,
+              text: 'Refresh',
+              icon: Icons.refresh,
+              isLoading: _isLoading,
             ),
           ],
         ),
@@ -140,18 +206,20 @@ class _AudioQuizHomePageState extends State<AudioQuizHomePage> {
   }
 
   Future<void> _startQuiz(Difficulty difficulty) async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
+    if (_isGeneratingQuiz) return; // Prevent duplicate requests
+
+    setState(() {
+      _isGeneratingQuiz = true;
+    });
 
     try {
       final challenge = await _apiService.generateAudioChallenge(difficulty.id);
 
-      if (mounted) Navigator.pop(context);
-
       if (mounted) {
+        setState(() {
+          _isGeneratingQuiz = false;
+        });
+
         // Navigate to question page and wait for result
         await Navigator.push(
           context,
@@ -164,13 +232,20 @@ class _AudioQuizHomePageState extends State<AudioQuizHomePage> {
         );
       }
     } catch (e) {
-      if (mounted) Navigator.pop(context);
-
       if (mounted) {
+        setState(() {
+          _isGeneratingQuiz = false;
+        });
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error generating quiz: $e'),
+            content: Text('Error generating quiz: ${e.toString()}'),
             backgroundColor: Colors.red,
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: () => _startQuiz(difficulty),
+            ),
           ),
         );
       }
